@@ -1,6 +1,14 @@
 # 🗺️ Traveling Salesman Problem (TSP) — Python
 
-A clean, dependency-free Python implementation of the **Traveling Salesman Problem** that accepts a single flat list of distances, converts it to a distance matrix, and finds the **optimal tour** using two exact algorithms.
+A clean, dependency-free Python implementation of the **Traveling Salesman Problem**.
+Two files are included:
+
+| File | Parameters | What it solves |
+|---|---|---|
+| `main.py` | distance only | Classic single-objective TSP |
+| `tsp_multi.py` | distance **+** fuel | Multi-objective TSP with weighted cost |
+
+Both accept **flat lists** as input, auto-convert them to symmetric N×N matrices, and find the **optimal tour** using Brute-Force or Held-Karp DP.
 
 ---
 
@@ -13,10 +21,11 @@ A clean, dependency-free Python implementation of the **Traveling Salesman Probl
 5. [Step 3 — Solve TSP](#-step-3--solve-tsp)
    - [Algorithm A: Brute-Force](#algorithm-a-brute-force)
    - [Algorithm B: Held-Karp Dynamic Programming](#algorithm-b-held-karp-dynamic-programming)
-6. [API Reference](#-api-reference)
+6. [API Reference — `main.py`](#-api-reference)
 7. [Examples](#-examples)
 8. [Algorithm Comparison](#-algorithm-comparison)
 9. [Project Structure](#-project-structure)
+10. [Multi-Objective TSP — `tsp_multi.py`](#-multi-objective-tsp--tsp_multipy)
 
 ---
 
@@ -35,6 +44,8 @@ TSP is **NP-hard** — no known polynomial-time exact algorithm exists for the g
 
 The solver is **auto-selected** based on N, or you can force a specific one.
 
+> `tsp_multi.py` extends this to **two parameters** (distance + fuel) by merging both into a single weighted cost matrix before applying the same solvers.
+
 ---
 
 ## 🚀 How to Run
@@ -42,11 +53,14 @@ The solver is **auto-selected** based on N, or you can force a specific one.
 **Requirements:** Python 3.10+ (no external packages needed)
 
 ```bash
-# Clone or navigate to the project directory
+# Navigate to the project directory
 cd /path/to/TSP
 
-# Run the demo
+# Run the single-parameter (distance-only) demo
 python3 main.py
+
+# Run the multi-parameter (distance + fuel) demo
+python3 tsp_multi.py
 ```
 
 ---
@@ -422,7 +436,8 @@ print(f"Cost: {cost}, Path: {path}")
 
 ```
 TSP/
-├── main.py        # Full implementation + demo
+├── main.py        # Single-objective TSP (distance only)
+├── tsp_multi.py   # Multi-objective TSP (distance + fuel)
 └── README.md      # This file
 ```
 
@@ -444,6 +459,27 @@ main.py
 └── __main__                 — 3 worked examples + step-by-step trace
 ```
 
+### `tsp_multi.py` layout
+
+```
+tsp_multi.py
+│
+├── _num_cities()            — infer N from flat list length
+├── _flat_to_matrix()        — flat list → N×N matrix  (for each parameter)
+├── _combined_matrix()       — merge dist + fuel into one weighted cost matrix
+├── _print_matrix()          — pretty-print a matrix
+├── _print_both_matrices()   — print dist, fuel, and combined matrices
+│
+├── _brute_force()           — exact O(N!) solver
+├── _held_karp()             — exact O(N²·2ᴺ) solver
+├── _tour_stats()            — compute per-metric totals for a tour
+│
+├── solve_tsp_multi()        — end-to-end multi-objective pipeline
+├── explain_conversion()     — step-by-step walkthrough of the conversion
+│
+└── __main__                 — 3 worked examples + walkthrough
+```
+
 ---
 
 ## 📐 Mathematical Summary
@@ -459,6 +495,172 @@ $$\min \sum_{i=0}^{N-1} d\bigl(\pi(i),\; \pi((i+1) \bmod N)\bigr)$$
 
 **Held-Karp recurrence:**
 $$dp[S \cup \{v\}][v] = \min_{u \in S}\bigl(dp[S][u] + d(u,v)\bigr)$$
+
+---
+
+## 🚀 Multi-Objective TSP — `tsp_multi.py`
+
+### Overview
+
+Extends the classic single-distance TSP to two parameters:
+
+- **Distance** (e.g. kilometres between cities)
+- **Fuel** (e.g. litres consumed on each leg)
+
+The two flat lists are converted into their own N×N matrices, then **merged into one combined cost matrix** using adjustable weights:
+
+```
+cost(i, j) = w_dist × distance(i, j) + w_fuel × fuel(i, j)
+```
+
+The same Brute-Force / Held-Karp solvers from `main.py` then run on this combined matrix. After finding the optimal tour, both the **total distance** and **total fuel** are reported separately.
+
+---
+
+### Step-by-Step (Multi-Objective)
+
+#### Step 1 — Provide two flat lists
+
+```python
+# 4 cities → 6 pairwise values each
+distances = [10, 15, 20, 35, 25, 30]   # km
+fuels     = [ 3,  5,  7,  9,  6,  8]   # litres
+```
+
+Both lists must have **the same length** `L = N*(N-1)/2`.
+
+#### Step 2 — Convert each list to its own N×N matrix
+
+Same quadratic formula and row-by-row mapping as `main.py`:
+
+```
+Distance Matrix            Fuel Matrix
+     A    B    C    D          A   B   C   D
+A [  0,  10,  15,  20 ]   A [ 0,  3,  5,  7 ]
+B [ 10,   0,  35,  25 ]   B [ 3,  0,  9,  6 ]
+C [ 15,  35,   0,  30 ]   C [ 5,  9,  0,  8 ]
+D [ 20,  25,  30,   0 ]   D [ 7,  6,  8,  0 ]
+```
+
+#### Step 3 — Build the combined cost matrix
+
+Element-wise: `combined[i][j] = w_dist × dist[i][j] + w_fuel × fuel[i][j]`
+
+With `w_dist=1, w_fuel=1`:
+
+```
+Combined Cost Matrix  [1×dist + 1×fuel]
+     A    B    C    D
+A [  0,  13,  20,  27 ]
+B [ 13,   0,  44,  31 ]
+C [ 20,  44,   0,  38 ]
+D [ 27,  31,  38,   0 ]
+```
+
+#### Step 4 — Solve TSP on the combined matrix
+
+Exactly the same solvers as `main.py` (auto: Brute-Force if N≤8, else Held-Karp).
+
+#### Step 5 — Report all metrics
+
+After finding the optimal path, the original `dist_mat` and `fuel_mat` are used to compute the true totals:
+
+```
+Path            :  A → B → D → C → A
+Total Distance  :  80.00 km
+Total Fuel      :  22.00 L
+Combined Cost   :  102.00  (1×80 + 1×22)
+```
+
+---
+
+### Tuning the Weights
+
+| Goal | Recommended weights |
+|---|---|
+| Minimise distance only | `w_dist=1, w_fuel=0` |
+| Minimise fuel only | `w_dist=0, w_fuel=1` |
+| Equal priority | `w_dist=1, w_fuel=1` |
+| Fuel 3× more important | `w_dist=1, w_fuel=3` |
+
+Changing weights can produce **different optimal routes**. Example 1 (equal) vs Example 2 (fuel-heavy, `w_fuel=3`) in the demo illustrates this.
+
+---
+
+### API Reference — `tsp_multi.py`
+
+#### `solve_tsp_multi(distances, fuels, w_dist, w_fuel, city_names, method)`
+
+End-to-end multi-objective pipeline.
+
+| Parameter    | Type          | Default  | Description |
+|--------------|---------------|----------|-------------|
+| `distances`  | `list[float]` | required | Flat distance list |
+| `fuels`      | `list[float]` | required | Flat fuel list (same length) |
+| `w_dist`     | `float`       | `1.0`    | Distance weight |
+| `w_fuel`     | `float`       | `1.0`    | Fuel weight |
+| `city_names` | `list[str]`   | `None`   | Optional city labels |
+| `method`     | `str`         | `'auto'` | `'auto'`, `'brute'`, or `'hk'` |
+
+**Returns:** `(total_distance, total_fuel, combined_cost, path_indices)`
+
+---
+
+#### `explain_conversion(distances, fuels, w_dist, w_fuel)`
+
+Prints a full step-by-step trace of how each flat index maps to a matrix cell and how the combined cost is computed.
+
+---
+
+### Usage Examples
+
+```python
+from tsp_multi import solve_tsp_multi
+
+# Basic usage — equal weights
+dist, fuel, cost, path = solve_tsp_multi(
+    distances=[10, 15, 20, 35, 25, 30],
+    fuels    =[ 3,  5,  7,  9,  6,  8],
+    city_names=["A", "B", "C", "D"],
+)
+
+# Fuel-heavy: penalise fuel 3× more than distance
+dist, fuel, cost, path = solve_tsp_multi(
+    distances=[10, 15, 20, 35, 25, 30],
+    fuels    =[ 3,  5,  7,  9,  6,  8],
+    w_dist=1.0, w_fuel=3.0,
+    city_names=["A", "B", "C", "D"],
+)
+
+# Force Held-Karp for larger inputs
+dist, fuel, cost, path = solve_tsp_multi(
+    distances=[ ... ],   # 10 values → 5 cities
+    fuels    =[ ... ],
+    method="hk",
+)
+```
+
+---
+
+## 📐 Mathematical Summary
+
+**Flat list length:**
+$$L = \frac{N(N-1)}{2}$$
+
+**Recover N from L:**
+$$N = \frac{1 + \sqrt{1 + 8L}}{2}$$
+
+**Single-objective TSP (minimize total distance):**
+$$\min \sum_{i=0}^{N-1} d\bigl(\pi(i),\; \pi((i+1) \bmod N)\bigr)$$
+
+**Multi-objective combined cost:**
+$$\text{cost}(i,j) = w_{\text{dist}} \cdot d(i,j) + w_{\text{fuel}} \cdot f(i,j)$$
+
+**Multi-objective TSP objective:**
+$$\min \sum_{i=0}^{N-1} \bigl[ w_{\text{dist}} \cdot d(\pi(i),\pi(i+1)) + w_{\text{fuel}} \cdot f(\pi(i),\pi(i+1)) \bigr]$$
+
+**Held-Karp recurrence (same for both files):**
+$$dp[S \cup \{v\}][v] = \min_{u \in S}\bigl(dp[S][u] + \text{cost}(u,v)\bigr)$$
 
 ---
 
