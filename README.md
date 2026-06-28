@@ -5,8 +5,8 @@ Two files are included:
 
 | File | Parameters | What it solves |
 |---|---|---|
-| `main.py` | distance only | Classic single-objective TSP |
-| `tsp_multi.py` | distance **+** fuel | Multi-objective TSP with weighted cost |
+| `1.py` | distance only | Classic single-objective TSP |
+| `2.py` | distance **+** fuel | Multi-objective TSP with weighted cost |
 
 Both accept **flat lists** as input, auto-convert them to symmetric N×N matrices, and find the **optimal tour** using Brute-Force or Held-Karp DP.
 
@@ -21,11 +21,11 @@ Both accept **flat lists** as input, auto-convert them to symmetric N×N matrice
 5. [Step 3 — Solve TSP](#-step-3--solve-tsp)
    - [Algorithm A: Brute-Force](#algorithm-a-brute-force)
    - [Algorithm B: Held-Karp Dynamic Programming](#algorithm-b-held-karp-dynamic-programming)
-6. [API Reference — `main.py`](#-api-reference)
+6. [API Reference — `1.py`](#-api-reference)
 7. [Examples](#-examples)
 8. [Algorithm Comparison](#-algorithm-comparison)
 9. [Project Structure](#-project-structure)
-10. [Multi-Objective TSP — `tsp_multi.py`](#-multi-objective-tsp--tsp_multipy)
+10. [Multi-Objective TSP — `2.py`](#-multi-objective-tsp--2py)
 
 ---
 
@@ -44,7 +44,7 @@ TSP is **NP-hard** — no known polynomial-time exact algorithm exists for the g
 
 The solver is **auto-selected** based on N, or you can force a specific one.
 
-> `tsp_multi.py` extends this to **two parameters** (distance + fuel) by merging both into a single weighted cost matrix before applying the same solvers.
+> `2.py` extends this to **two parameters** (distance + fuel) by merging both into a single weighted cost matrix before applying the same solvers.
 
 ---
 
@@ -57,10 +57,10 @@ The solver is **auto-selected** based on N, or you can force a specific one.
 cd /path/to/TSP
 
 # Run the single-parameter (distance-only) demo
-python3 main.py
+python3 1.py
 
 # Run the multi-parameter (distance + fuel) demo
-python3 tsp_multi.py
+python3 2.py
 ```
 
 ---
@@ -436,15 +436,16 @@ print(f"Cost: {cost}, Path: {path}")
 
 ```
 TSP/
-├── main.py        # Single-objective TSP (distance only)
-├── tsp_multi.py   # Multi-objective TSP (distance + fuel)
+├── 1.py           # Single-objective TSP (distance only)
+├── 2.py           # Multi-objective TSP (distance + fuel)
+├── 3.py           # (future) 3-variable TSP
 └── README.md      # This file
 ```
 
-### `main.py` layout
+### `1.py` layout
 
 ```
-main.py
+1.py
 │
 ├── num_cities_from_flat()   — infer N from flat list length
 ├── flat_to_matrix()         — Step 1: flat list → N×N matrix
@@ -459,10 +460,10 @@ main.py
 └── __main__                 — 3 worked examples + step-by-step trace
 ```
 
-### `tsp_multi.py` layout
+### `2.py` layout
 
 ```
-tsp_multi.py
+2.py
 │
 ├── _num_cities()            — infer N from flat list length
 ├── _flat_to_matrix()        — flat list → N×N matrix  (for each parameter)
@@ -498,7 +499,7 @@ $$dp[S \cup \{v\}][v] = \min_{u \in S}\bigl(dp[S][u] + d(u,v)\bigr)$$
 
 ---
 
-## 🚀 Multi-Objective TSP — `tsp_multi.py`
+## 🚀 Multi-Objective TSP — `2.py`
 
 ### Overview
 
@@ -513,7 +514,7 @@ The two flat lists are converted into their own N×N matrices, then **merged int
 cost(i, j) = w_dist × distance(i, j) + w_fuel × fuel(i, j)
 ```
 
-The same Brute-Force / Held-Karp solvers from `main.py` then run on this combined matrix. After finding the optimal tour, both the **total distance** and **total fuel** are reported separately.
+The same Brute-Force / Held-Karp solvers from `1.py` then run on this combined matrix. After finding the optimal tour, both the **total distance** and **total fuel** are reported separately.
 
 ---
 
@@ -531,7 +532,7 @@ Both lists must have **the same length** `L = N*(N-1)/2`.
 
 #### Step 2 — Convert each list to its own N×N matrix
 
-Same quadratic formula and row-by-row mapping as `main.py`:
+Same quadratic formula and row-by-row mapping as `1.py`:
 
 ```
 Distance Matrix            Fuel Matrix
@@ -559,7 +560,7 @@ D [ 27,  31,  38,   0 ]
 
 #### Step 4 — Solve TSP on the combined matrix
 
-Exactly the same solvers as `main.py` (auto: Brute-Force if N≤8, else Held-Karp).
+Exactly the same solvers as `1.py` (auto: Brute-Force if N≤8, else Held-Karp).
 
 #### Step 5 — Report all metrics
 
@@ -587,7 +588,7 @@ Changing weights can produce **different optimal routes**. Example 1 (equal) vs 
 
 ---
 
-### API Reference — `tsp_multi.py`
+### API Reference — `2.py`
 
 #### `solve_tsp_multi(distances, fuels, w_dist, w_fuel, city_names, method)`
 
@@ -615,7 +616,7 @@ Prints a full step-by-step trace of how each flat index maps to a matrix cell an
 ### Usage Examples
 
 ```python
-from tsp_multi import solve_tsp_multi
+from tsp_2 import solve_tsp_multi  # import from 2.py (rename to tsp_2 if needed)
 
 # Basic usage — equal weights
 dist, fuel, cost, path = solve_tsp_multi(
